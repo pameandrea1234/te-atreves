@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¿Te atreves?</title>
+<meta name="claude:search" content="Juego coqueto y atrevido de preguntas y desafíos para enviar a alguien que te gusta. Se responde, se gira una ruleta, se mantiene un botón y se elige una propuesta para el próximo encuentro.">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1145;--ink:#f4efff;--card:#2c1d6b;--pink:#ff5fa2;--cyan:#5ef2ff;--dark:#1b1145;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fira Code",monospace;overflow-x:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;max-width:420px;margin:auto;padding:24px 18px}
+.bar{height:10px;background:var(--card);border-radius:9px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .5s}
+.win{background:var(--card);border:2px solid var(--cyan);border-radius:14px;padding:18px;box-shadow:0 0 30px #5ef2ff55}
+h1{font-size:1.4rem;margin:0 0 14px;color:var(--cyan)}
+pre{white-space:pre-wrap;line-height:1.6;margin:0 0 12px}
+button,a.btn{display:block;width:100%;font:700 .95rem "Fira Code",monospace;text-align:left;padding:14px;margin-top:10px;border:0;border-radius:10px;background:var(--pink);color:var(--dark);cursor:pointer;text-decoration:none}
+#arena{position:relative;height:300px;overflow:hidden}
+#arena button{position:absolute;width:60px;height:60px;padding:0;text-align:center;font-size:2rem;background:none;transition:left .6s,top .6s}
+textarea{width:100%;min-height:90px;font:400 1rem "Fira Code",monospace;padding:10px;border-radius:10px;border:2px solid var(--cyan);background:var(--bg);color:var(--ink)}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<main>
+<div class="bar"><i id="prog"></i></div>
+<div class="win" id="app"></div>
+</main>
+<script>
+const app=document.getElementById('app'),$=s=>app.querySelector(s);
+const prog=p=>document.getElementById('prog').style.width=p+'%';
+function view(title,html){app.innerHTML='<h1>'+title+'</h1>'+html}
+function btn(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=()=>f(b);app.appendChild(b);return b}
+
+let resp=[],paso=0;
+const limpiar=()=>app.querySelectorAll('button,textarea').forEach(x=>x.remove());
+function pantalla(q){prog(paso*12.5);view((paso+1)+' de 8','<pre>'+q+'</pre><pre id="r"></pre>')}
+function guardar(q,v){resp.push((paso+1)+'. '+q+': '+v)}
+function seguir(){btn(paso<7?'siguiente 😏':'ver el final 🔥',()=>{paso++;paso<8?pasos[paso]():final()})}
+function cerrar(q,v,r){limpiar();guardar(q,v);$('#r').textContent=r;burst(10);seguir()}
+function opciones(q,etq,ops){return()=>{pantalla(q);ops.forEach(([o,r])=>btn(o,()=>cerrar(etq,o,r)))}}
+function escribir(q,etq,r){limpiar();const t=document.createElement('textarea');t.placeholder='Escribe aquí, sin timidez…';t.setAttribute('aria-label','Tu respuesta');app.appendChild(t);btn('enviar respuesta',()=>{if(!t.value.trim()){$('#r').textContent='No te me escondas, escribe algo 👀';return}cerrar(etq,t.value.trim(),r)})}
+function reto(q,etq,ops,r){return()=>{pantalla(q);ops.forEach(o=>btn(o,()=>cerrar(etq,o,r)));btn('Tengo algo peor ✍️',()=>escribir('',etq,r))}}
+const pasos=[
+ reto('Desafío: estamos solos en una habitación. ¿Qué quieres que te haga primero?','Quiero que me hagas',['Que te acorrale y te bese','Que me siente encima tuyo','Que te bese el cuello sin apuro'],'Pídelo bien cuando me veas 🥵'),
+ reto('Desafío: ¿dónde quieres mis besos?','Quiero tus besos en',['La boca 🫦','El cuello 🔥','La espalda 😈'],'Anotado.'),
+ reto('Desafío: elige el ambiente.','Ambiente',['Luz apagada, todo a tientas','Luz prendida, sin esconder nada','Ojos vendados para ti'],'Hecho 😏'),
+ reto('Desafío: ¿qué quieres que te haga y no te has atrevido a pedir?','Lo que no me atrevía a pedir',['Un masaje sin polera','Que te vende los ojos y tú te dejes','Que no te deje tocarme por un rato'],'Me gusta que lo pidas 🫦'),
+ ruleta,
+ calor,
+ reto('Desafío: durante 10 minutos, uno manda y el otro obedece.','Quién manda',['Mando yo 😈','Mandas tú 🔥'],'Con «para» disponible siempre.'),
+ reto('Último desafío: ¿qué prenda sale primero?','Primera prenda fuera',['Mi polera','La tuya','Las dos a la vez'],'Te tomo la palabra 🔥')
+];
+function boot(){
+  resp=[];paso=0;prog(0);view('¿Te atreves? 🔥','<pre>8 desafíos. Sin ternura.\nSi algo no te tinca, dices «para» 😏</pre>');
+  btn('Me atrevo 🫦',()=>pasos[0]());
+}
+function calor(){
+  pantalla('Mantén presionado pensando en mí. Si sueltas, se enfría.');
+  const h=btn('🔥 NO SUELTES',()=>{});h.style.cssText='height:140px;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+  let v=0,down=false;
+  h.onpointerdown=h.onkeydown=()=>down=true;
+  h.onpointerup=h.onpointercancel=h.onpointerleave=h.onkeyup=()=>down=false;
+  h.oncontextmenu=e=>e.preventDefault();
+  const id=setInterval(()=>{
+    v=Math.max(0,Math.min(100,v+(down?2:-3)));h.style.transform='scale('+(1+v/600)+')';
+    if(down)$('#r').textContent='🌡️ '+v+' % '+(v<35?'Estoy al lado tuyo…':v<70?'Ahora hablándote al oído.':'Y te muerdo el labio 🫦');
+    if(v===100){clearInterval(id);h.remove();cerrar('Aguantaste','100 %','Te pasaste de temperatura 🥵')}
+  },60);
+}
+function ruleta(){
+  pantalla('Ruleta: lo que salga se cumple en persona. Tienes 3 giros.');
+  const l=['Te quito la polera y tú te dejas 😈','Me siento encima y no puedes tocarme por 1 minuto 🔥','Besos desde la boca hasta el cuello, muy lento 🫦','Masaje sin polera, empiezas tú 🥵','Una prenda menos cada vez que te rías 👀','Ojos vendados: adivina dónde va el próximo beso 💋'];
+  let n=0,reto='';
+  const g=btn('🎰 girar',b=>{
+    b.disabled=true;let t=0;const ok=$('#ok');if(ok)ok.remove();
+    const id=setInterval(()=>{
+      $('#r').textContent=l[t%l.length];
+      if(++t>14){clearInterval(id);reto=l.splice(Math.floor(Math.random()*l.length),1)[0];$('#r').textContent=reto;burst(15);b.disabled=false;
+        if(++n===3)b.remove();else b.textContent='🎰 girar otra vez ('+(3-n)+')';
+        btn('acepto este',()=>cerrar('Reto',reto,reto)).id='ok';}
+    },90);
+  });
+}
+function final(){
+  prog(100);view('Te atreviste 😈','<pre>Ahora mándame tus respuestas.\nSe cobran todas en persona 🫦</pre>');
+  burst(160);
+  const a=document.createElement('a');a.className='btn';a.target='_blank';a.textContent='Enviar por WhatsApp 🔥';
+  a.href='https://wa.me/?text='+encodeURIComponent('Me atreví 😏\n'+resp.join('\n'));app.appendChild(a);
+}
+const c=document.getElementById('fx'),x=c.getContext('2d');let ps=[],on=false;
+function burst(n){
+  c.width=innerWidth;c.height=innerHeight;
+  for(let i=0;i<n;i++)ps.push({x:c.width/2,y:c.height/2,vx:Math.random()*10-5,vy:Math.random()*-10-2,l:90,e:['💗','✨','💘'][i%3]});
+  if(!on){on=true;loop()}
+}
+function loop(){
+  x.clearRect(0,0,c.width,c.height);x.font='22px serif';
+  ps=ps.filter(p=>p.l-->0);
+  ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.25;x.fillText(p.e,p.x,p.y)});
+  if(ps.length)requestAnimationFrame(loop);else on=false;
+}
+boot();
+</script>
+</body>
+</html>
